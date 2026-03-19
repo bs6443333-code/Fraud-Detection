@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fraud Detection System</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* ── RESET & BASE ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-deep:    #0b1120;
+      --bg-card:    #131f35;
+      --bg-input:   #0b1120;
+      --border:     #1e3050;
+      --text:       #dde4f0;
+      --muted:      #5a7299;
+      --blue:       #2563eb;
+      --blue-light: #3b82f6;
+      --green:      #22c55e;
+      --red:        #ef4444;
+      --amber:      #f59e0b;
+      --purple:     #7c3aed;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg-deep);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 14px;
+    }
+
+    /* ── HEADER ───────────────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #0d2045 0%, #1a3a7a 100%);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 1px solid #1e3a6e;
+      box-shadow: 0 4px 30px rgba(0,0,0,0.5);
+    }
+    .hdr-icon { font-size: 2rem; }
+    .hdr-title { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.4px; }
+    .hdr-sub   { font-size: 0.75rem; color: #7ba7d4; margin-top: 2px; }
+    .hdr-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+    .badge-live {
+      background: #052e16; color: var(--green);
+      border: 1px solid #166534;
+      padding: 4px 12px; border-radius: 20px;
+      font-size: 0.72rem; font-weight: 700;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    .badge-ml {
+      background: #1e1040; color: #a78bfa;
+      border: 1px solid #4c1d95;
+      padding: 4px 12px; border-radius: 20px;
+      font-size: 0.72rem; font-weight: 700;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.45} }
+
+    /* ── PAGE WRAPPER ─────────────────────────────────────── */
+    .page {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 28px 20px 48px;
+    }
+
+    /* ── SECTION LABEL ────────────────────────────────────── */
+    .sec-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    /* ── STAT CARDS ───────────────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 26px;
+    }
+    @media(max-width:860px) { .stats-grid { grid-template-columns: 1fr 1fr; } }
+    @media(max-width:480px) { .stats-grid { grid-template-columns: 1fr; } }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: transform .18s;
+    }
+    .stat-card:hover { transform: translateY(-2px); }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--blue);
+    }
+    .stat-card.c-red::before   { background: var(--red);   }
+    .stat-card.c-green::before { background: var(--green); }
+    .stat-card.c-amber::before { background: var(--amber); }
+
+    .stat-icon  { font-size: 1.6rem; margin-bottom: 10px; }
+    .stat-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+    .stat-value { font-size: 2rem; font-weight: 900; margin: 5px 0 3px; line-height: 1; }
+    .stat-sub   { font-size: 0.7rem; color: var(--muted); }
+
+    /* ── MID ROW ──────────────────────────────────────────── */
+    .mid-row {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    @media(max-width:860px) { .mid-row { grid-template-columns: 1fr; } }
+
+    /* ── CARD BASE ────────────────────────────────────────── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+    .card-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #8da8cc;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* ── FORM ─────────────────────────────────────────────── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .fg { display: flex; flex-direction: column; gap: 5px; }
+    .fg label {
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--muted);
+    }
+    .fg input, .fg select {
+      background: var(--bg-input);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 9px 11px;
+      font-size: 0.88rem;
+      width: 100%;
+      transition: border-color .18s;
+    }
+    .fg input:focus, .fg select:focus {
+      outline: none;
+      border-color: var(--blue-light);
+      box-shadow: 0 0 0 3px rgba(59,130,246,.15);
+    }
+    .fg select option { background: #1a2d4a; }
+
+    .btn-analyze {
+      grid-column: 1 / -1;
+      margin-top: 6px;
+      padding: 13px;
+      background: linear-gradient(90deg, var(--blue) 0%, var(--purple) 100%);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: opacity .18s, transform .1s;
+    }
+    .btn-analyze:hover   { opacity: .88; }
+    .btn-analyze:active  { transform: scale(.99); }
+    .btn-analyze:disabled{ opacity: .45; cursor: not-allowed; }
+
+    /* ── RESULT ALERT ─────────────────────────────────────── */
+    .result-alert {
+      display: none;
+      margin-top: 14px;
+      padding: 13px 16px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      border-left: 4px solid;
+      line-height: 1.5;
+    }
+    .result-alert.safe       { background:#052e16; color:#4ade80; border-color:#16a34a; }
+    .result-alert.suspicious { background:#3b1000; color:#fb923c; border-color:#ea580c; }
+    .result-alert.fraud      { background:#3b0000; color:#f87171; border-color:#dc2626; }
+
+    /* ── TABLE ────────────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    thead th {
+      background: #0b1120;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      font-size: 0.64rem;
+      padding: 11px 14px;
+      text-align: left;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr { border-bottom: 1px solid #111e32; }
+    tbody tr:hover { background: #162236; }
+    tbody td { padding: 11px 14px; color: #b0c4de; white-space: nowrap; }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 11px;
+      border-radius: 20px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+    }
+    .pill.safe       { background:#052e16; color:#4ade80; }
+    .pill.suspicious { background:#3b1000; color:#fb923c; }
+    .pill.fraud      { background:#3b0000; color:#f87171; }
+
+    .score-track { width: 72px; height: 5px; background: #1e3050; border-radius: 3px; display: inline-block; vertical-align: middle; }
+    .score-fill  { height: 100%; border-radius: 3px; transition: width .5s ease; }
+
+    .empty-row td {
+      text-align: center;
+      color: var(--muted);
+      padding: 40px 0;
+      font-size: 0.85rem;
+    }
+
+    /* ── SCROLLBAR ────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2a3f5f; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- ═══ HEADER ══════════════════════════════════════════════ -->
+<header>
+  <div class="hdr-icon">🛡️</div>
+  <div>
+    <div class="hdr-title">Fraud Detection System</div>
+    <div class="hdr-sub">Real-time ML-powered financial transaction monitoring</div>
+  </div>
+  <div class="hdr-right">
+    <span class="badge-ml">⚙️ ML.NET</span>
+    <span class="badge-live">● LIVE</span>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- ═══ STAT CARDS ══════════════════════════════════════════ -->
+  <div class="sec-label">Dashboard Overview</div>
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon">📊</div>
+      <div class="stat-label">Total Transactions</div>
+      <div class="stat-value" id="sTotal">—</div>
+      <div class="stat-sub">All time</div>
+    </div>
+    <div class="stat-card c-red">
+      <div class="stat-icon">🚨</div>
+      <div class="stat-label">Fraudulent</div>
+      <div class="stat-value" id="sFraud">—</div>
+      <div class="stat-sub" id="sRate">—% fraud rate</div>
+    </div>
+    <div class="stat-card c-green">
+      <div class="stat-icon">✅</div>
+      <div class="stat-label">Safe</div>
+      <div class="stat-value" id="sSafe">—</div>
+      <div class="stat-sub">Approved</div>
+    </div>
+    <div class="stat-card c-amber">
+      <div class="stat-icon">💰</div>
+      <div class="stat-label">Blocked Amount</div>
+      <div class="stat-value" id="sAmt">—</div>
+      <div class="stat-sub">Total fraud value</div>
+    </div>
+  </div>
+
+  <!-- ═══ CHART + FORM ════════════════════════════════════════ -->
+  <div class="mid-row">
+
+    <!-- Chart -->
+    <div class="card">
+      <div class="card-title">📈 Transaction Breakdown</div>
+      <canvas id="donutChart" height="260"></canvas>
+    </div>
+
+    <!-- Analyze Form -->
+    <div class="card">
+      <div class="card-title">🔍 Analyze New Transaction</div>
+      <div class="form-grid">
+
+        <div class="fg">
+          <label>User ID</label>
+          <input id="fUser" type="text" placeholder="e.g. USR001"/>
+        </div>
+        <div class="fg">
+          <label>Amount ($)</label>
+          <input id="fAmount" type="number" placeholder="e.g. 250.00" min="0" step="0.01"/>
+        </div>
+        <div class="fg">
+          <label>Merchant Name</label>
+          <input id="fMerchant" type="text" placeholder="e.g. Amazon"/>
+        </div>
+        <div class="fg">
+          <label>Location</label>
+          <input id="fLocation" type="text" placeholder="e.g. New York"/>
+        </div>
+        <div class="fg">
+          <label>Device Type</label>
+          <select id="fDevice">
+            <option>Mobile</option>
+            <option>Desktop</option>
+            <option>ATM</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Transaction Type</label>
+          <select id="fType">
+            <option>Online</option>
+            <option>POS</option>
+            <option>ATM</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Transactions Last Hour</label>
+          <input id="fFreq" type="number" value="2" min="0"/>
+        </div>
+        <div class="fg">
+          <label>Distance from Home (km)</label>
+          <input id="fDist" type="number" value="5" min="0"/>
+        </div>
+
+        <button class="btn-analyze" id="analyzeBtn" onclick="analyzeTransaction()">
+          🔎 &nbsp; Analyze Transaction
+        </button>
+      </div>
+
+      <!-- Result Banner -->
+      <div class="result-alert" id="resultAlert"></div>
+    </div>
+  </div>
+
+  <!-- ═══ TRANSACTIONS TABLE ══════════════════════════════════ -->
+  <div class="card">
+    <div class="card-title">📋 Recent Transactions</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>User</th>
+            <th>Amount</th>
+            <th>Merchant</th>
+            <th>Location</th>
+            <th>Device</th>
+            <th>Type</th>
+            <th>Time</th>
+            <th>Fraud Score</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="txnBody">
+          <tr class="empty-row"><td colspan="10">Loading transactions...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /.page -->
+
+<script>
+  // ── Config ────────────────────────────────────────────────────────────
+  // Change this port if your app runs on a different one
+  const API_BASE = 'https://localhost:5001/api/transactions';
+
+  let chart = null;
+
+  // ── Load Stats ────────────────────────────────────────────────────────
+  async function loadStats() {
+    try {
+      const res  = await fetch(API_BASE + '/stats');
+      const data = await res.json();
+
+      document.getElementById('sTotal').textContent = data.totalTransactions;
+      document.getElementById('sFraud').textContent = data.fraudulentCount;
+      document.getElementById('sSafe').textContent  = data.safeCount;
+      document.getElementById('sRate').textContent  = data.fraudRate + '% fraud rate';
+      document.getElementById('sAmt').textContent   =
+        '$' + Number(data.fraudAmount).toLocaleString('en-US', {
+          minimumFractionDigits: 2, maximumFractionDigits: 2
+        });
+
+      drawChart(data.safeCount, data.fraudulentCount);
+    } catch (err) {
+      console.warn('[Stats] Could not reach API:', err.message);
+    }
+  }
+
+  // ── Draw Doughnut Chart ───────────────────────────────────────────────
+  function drawChart(safe, fraud) {
+    const ctx = document.getElementById('donutChart').getContext('2d');
+    if (chart) chart.destroy();
+
+    chart = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Safe', 'Fraudulent'],
+        datasets: [{
+          data: [safe || 0, fraud || 0],
+          backgroundColor: ['#16a34a', '#dc2626'],
+          borderColor:     ['#166534', '#991b1b'],
+          borderWidth: 2,
+          hoverOffset: 10
+        }]
+      },
+      options: {
+        responsive: true,
+        cutout: '68%',
+        plugins: {
+          legend: {
+            labels: { color: '#8da8cc', font: { size: 13 }, padding: 18 }
+          },
+          tooltip: {
+            callbacks: {
+              label: ctx => ` ${ctx.label}: ${ctx.parsed} transactions`
+            }
+          }
+        }
+      }
+    });
+  }
+
+  // ── Load Transactions Table ───────────────────────────────────────────
+  async function loadTransactions() {
+    try {
+      const res  = await fetch(API_BASE);
+      const rows = await res.json();
+      const body = document.getElementById('txnBody');
+
+      if (!rows || rows.length === 0) {
+        body.innerHTML = '<tr class="empty-row"><td colspan="10">No transactions yet. Use the form above to submit one!</td></tr>';
+        return;
+      }
+
+      body.innerHTML = rows.map(t => {
+        const pct      = Math.round((t.fraudScore || 0) * 100);
+        const cls      = (t.status || 'safe').toLowerCase();
+        const barColor = cls === 'fraud' ? '#ef4444' : cls === 'suspicious' ? '#f59e0b' : '#22c55e';
+        const time     = new Date(t.transactionTime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        const amt      = '$' + Number(t.amount).toFixed(2);
+
+        return `
+          <tr>
+            <td style="color:#3b6ea8;font-weight:600">#${t.id}</td>
+            <td>${escHtml(t.userId)}</td>
+            <td style="font-weight:700;color:#e2e8f0">${amt}</td>
+            <td>${escHtml(t.merchantName)}</td>
+            <td>${escHtml(t.location)}</td>
+            <td>${escHtml(t.deviceType)}</td>
+            <td>${escHtml(t.transactionType)}</td>
+            <td style="color:#5a7299">${time}</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="score-track">
+                  <span class="score-fill" style="width:${pct}%;background:${barColor}"></span>
+                </span>
+                <span style="font-size:0.74rem;color:#8da8cc">${pct}%</span>
+              </div>
+            </td>
+            <td><span class="pill ${cls}">${t.status}</span></td>
+          </tr>`;
+      }).join('');
+
+    } catch (err) {
+      console.warn('[Transactions] Could not reach API:', err.message);
+    }
+  }
+
+  // ── Analyze Transaction ───────────────────────────────────────────────
+  async function analyzeTransaction() {
+    const btn   = document.getElementById('analyzeBtn');
+    const alert = document.getElementById('resultAlert');
+
+    // Collect form values
+    const payload = {
+      userId:               document.getElementById('fUser').value.trim()    || 'USR001',
+      amount:               parseFloat(document.getElementById('fAmount').value)  || 100,
+      merchantName:         document.getElementById('fMerchant').value.trim() || 'Unknown',
+      location:             document.getElementById('fLocation').value.trim() || 'Unknown',
+      deviceType:           document.getElementById('fDevice').value,
+      transactionType:      document.getElementById('fType').value,
+      transactionFrequency: parseFloat(document.getElementById('fFreq').value) || 1,
+      distanceFromHome:     parseFloat(document.getElementById('fDist').value) || 0,
+      transactionTime:      new Date().toISOString()
+    };
+
+    // UI loading state
+    btn.disabled    = true;
+    btn.textContent = '⏳  Analysing...';
+    alert.style.display = 'none';
+
+    try {
+      const res  = await fetch(API_BASE + '/analyze', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const err = await res.text();
+        throw new Error(err || `HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      const cls  = (data.status || 'safe').toLowerCase();
+      const icon = cls === 'fraud' ? '🚨' : cls === 'suspicious' ? '⚠️' : '✅';
+
+      alert.className     = `result-alert ${cls}`;
+      alert.style.display = 'block';
+      alert.innerHTML     = `${icon} &nbsp;<strong>${data.status?.toUpperCase()}</strong> — ${data.message} <br>
+        <span style="font-size:0.78rem;opacity:0.8">Fraud Score: ${data.fraudScorePercent}%</span>`;
+
+      // Refresh data
+      await loadStats();
+      await loadTransactions();
+
+    } catch (err) {
+      alert.className     = 'result-alert suspicious';
+      alert.style.display = 'block';
+      alert.textContent   = '❌ Cannot connect to the API. Make sure the backend is running on https://localhost:5001';
+      console.error('[Analyze] Error:', err);
+    } finally {
+      btn.disabled    = false;
+      btn.textContent = '🔎  Analyze Transaction';
+    }
+  }
+
+  // ── Utility: prevent XSS when rendering user data ────────────────────
+  function escHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // ── Initial load + auto-refresh every 15s ────────────────────────────
+  loadStats();
+  loadTransactions();
+  setInterval(() => { loadStats(); loadTransactions(); }, 15000);
+</script>
+</body>
+</html>
